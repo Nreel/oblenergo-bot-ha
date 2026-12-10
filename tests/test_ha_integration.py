@@ -137,3 +137,12 @@ def test_config_flow_fields_and_errors_are_in_strings():
     # Entity names for both platforms, under their translation keys.
     assert "outage_status" in strings["entity"]["sensor"]
     assert "outage_active" in strings["entity"]["binary_sensor"]
+
+
+def test_normalize_base_url_strips_pasted_api_path():
+    mod = _load_pure_module("oblenergo_api_mapping_norm", "api_mapping.py")
+    assert mod.normalize_base_url("http://h:8280/api/ha") == "http://h:8280"
+    assert mod.normalize_base_url(" http://h:8280/api/ha/ ") == "http://h:8280"
+    assert mod.normalize_base_url("HTTP://H:8280/API/HA") == "HTTP://H:8280"
+    assert mod.normalize_base_url("http://h:8280/") == "http://h:8280"
+    assert mod.normalize_base_url("http://h:8280") == "http://h:8280"

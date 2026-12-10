@@ -5,7 +5,7 @@
         "title": "oblenergo-bot",
         "description": "Enter where Home Assistant can reach your oblenergo-bot instance.",
         "data": {
-          "base_url": "oblenergo-bot URL",
+          "base_url": "Base URL",
           "scan_interval": "Poll interval (seconds)"
         },
         "data_description": {
@@ -27,7 +27,7 @@
       "init": {
         "title": "oblenergo-bot options",
         "data": {
-          "base_url": "oblenergo-bot URL",
+          "base_url": "Base URL",
           "scan_interval": "Poll interval (seconds)"
         },
         "data_description": {

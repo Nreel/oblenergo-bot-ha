@@ -56,6 +56,21 @@ def binary_is_on(payload: Mapping[str, Any]) -> bool:
     return bool(payload.get(IS_OUTAGE_KEY))
 
 
+#: The endpoint path the bot answers on. Users sometimes paste the full
+#: endpoint into the setup form; `normalize_base_url` strips it back off.
+API_PATH: Final = "/api/ha"
+
+
+def normalize_base_url(url: str) -> str:
+    """Reduce a typed URL to the instance base URL: surrounding space and
+    trailing slashes go, and so does an accidentally pasted `/api/ha`
+    suffix (case-insensitive, repeated)."""
+    text = url.strip().rstrip("/")
+    while text.lower().endswith(API_PATH):
+        text = text[: -len(API_PATH)].rstrip("/")
+    return text
+
+
 def map_ha_payload(payload: Mapping[str, Any]) -> HaMapping:
     """Map one `/api/ha` payload to (sensor state, sensor attributes, binary on/off)."""
     return HaMapping(

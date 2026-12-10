@@ -5,7 +5,7 @@
         "title": "oblenergo-bot",
         "description": "Вкажіть, де Home Assistant може досягти вашого екземпляра oblenergo-bot.",
         "data": {
-          "base_url": "URL-адреса oblenergo-bot",
+          "base_url": "Базова URL-адреса",
           "scan_interval": "Інтервал опитування (секунди)"
         },
         "data_description": {
@@ -27,7 +27,7 @@
       "init": {
         "title": "Параметри oblenergo-bot",
         "data": {
-          "base_url": "URL-адреса oblenergo-bot",
+          "base_url": "Базова URL-адреса",
           "scan_interval": "Інтервал опитування (секунди)"
         },
         "data_description": {

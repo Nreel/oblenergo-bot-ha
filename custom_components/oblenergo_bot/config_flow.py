@@ -23,6 +23,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 
 from . import CONF_BASE_URL, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_S, DOMAIN
+from .api_mapping import normalize_base_url
 
 #: The bot must answer `GET {base_url}/api/ha` within this many seconds.
 PROBE_TIMEOUT_S: Final = 10
@@ -74,8 +75,10 @@ async def _probe_bot(base_url: str) -> str | None:
 
 
 def _normalized_url(user_input: dict[str, Any]) -> str:
-    """The entered URL, stripped of surrounding space and any trailing slash."""
-    return str(user_input[CONF_BASE_URL]).strip().rstrip("/")
+    """The entered URL reduced to the instance base URL: space and trailing
+    slashes go, and so does an accidentally pasted `/api/ha` path (see
+    `api_mapping.normalize_base_url`)."""
+    return normalize_base_url(str(user_input[CONF_BASE_URL]))
 
 
 class OblenergoBotConfigFlow(ConfigFlow, domain=DOMAIN):
