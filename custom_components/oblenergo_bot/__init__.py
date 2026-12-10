@@ -1,12 +1,10 @@
 """The oblenergo-bot Home Assistant custom integration.
 
-Polls `GET {base_url}/api/ha?lang=…` from a self-hosted oblenergo-bot
-instance and exposes it as entities: two text sensors — the outage status
-word (`status_label`, falling back to the raw `status`) and the status
-message (`status_text`), each with every payload field as an attribute —
-plus a problem binary sensor for "outage active". Pull-only by design —
-when the bot is down the entities go `unavailable`, which is the failure
-signal.
+Polls `GET {base_url}/api/ha` from a self-hosted oblenergo-bot instance and
+exposes it as three info sensors on one device — the status message, the
+outage start, and the restore ETA — each carrying the bot's `error` and
+`last_fetch_at` as its only attributes. Pull-only by design: when the bot is
+down the entities go `unavailable`, which is the failure signal.
 """
 
 from __future__ import annotations
@@ -15,7 +13,7 @@ import json
 import logging
 from datetime import timedelta
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
@@ -24,18 +22,15 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api_mapping import STATUS_TEXT_KEY, HaMapping, api_url, map_ha_payload
+from .api_mapping import api_url
 
 DOMAIN: Final = "oblenergo_bot"
 CONF_BASE_URL: Final = "base_url"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
-CONF_LANG: Final = "lang"
 DEFAULT_SCAN_INTERVAL_S: Final = 60
-#: The language of the bot's localized status word when an entry does not say.
-DEFAULT_LANG: Final = "en"
 #: A single `/api/ha` poll must answer within this many seconds.
 REQUEST_TIMEOUT_S: Final = 15
-PLATFORMS: Final[list[Platform]] = [Platform.SENSOR, Platform.BINARY_SENSOR]
+PLATFORMS: Final[list[Platform]] = [Platform.SENSOR]
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,8 +55,8 @@ def device_info(entry: ConfigEntry) -> DeviceInfo:
     )
 
 
-class OblenergoBotCoordinator(DataUpdateCoordinator[HaMapping]):
-    """Polls the bot's `/api/ha` and maps the payload for the entities.
+class OblenergoBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Polls the bot's `/api/ha` and keeps the raw payload for the entities.
 
     Any network, HTTP, or JSON problem becomes `UpdateFailed`, which takes the
     entities `unavailable` until the next successful poll.
@@ -73,16 +68,13 @@ class OblenergoBotCoordinator(DataUpdateCoordinator[HaMapping]):
         session: aiohttp.ClientSession,
         base_url: str,
         scan_interval_s: int,
-        lang: str,
     ) -> None:
         super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=scan_interval_s))
         self.base_url = base_url
         self.session = session
-        self.lang = lang
-        self._warned_missing_text = False
 
-    async def _async_update_data(self) -> HaMapping:
-        url = api_url(self.base_url, self.lang)
+    async def _async_update_data(self) -> dict[str, Any]:
+        url = api_url(self.base_url)
         timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_S)
         try:
             async with self.session.get(url, timeout=timeout) as resp:
@@ -95,38 +87,25 @@ class OblenergoBotCoordinator(DataUpdateCoordinator[HaMapping]):
             raise UpdateFailed(f"invalid JSON from oblenergo-bot at {url}: {err}") from err
         if not isinstance(payload, dict):
             raise UpdateFailed(f"expected a JSON object from {url}")
-        mapping = map_ha_payload(payload)
-        if (
-            mapping.status_key
-            and not payload.get(STATUS_TEXT_KEY)
-            and not self._warned_missing_text
-        ):
-            self._warned_missing_text = True
-            _LOGGER.warning(
-                "%s answered without status_text — the bot's DISPLAYED FIELDS "
-                "status checkbox is probably off",
-                url,
-            )
-        return mapping
+        return payload
 
 
-def _entry_settings(entry: ConfigEntry) -> tuple[str, int, str]:
-    """The effective (base URL, poll interval in seconds, status language):
-    options override the entry data; entries saved before the language field
-    existed fall back to the default."""
+def _entry_settings(entry: ConfigEntry) -> tuple[str, int]:
+    """The effective (base URL, poll interval in seconds): options override
+    the entry data. Only the known keys are read, so entries saved by earlier
+    versions (which stored extra keys such as the status language) load fine."""
     merged = {**entry.data, **entry.options}
     return (
         str(merged[CONF_BASE_URL]).rstrip("/"),
         int(merged[CONF_SCAN_INTERVAL]),
-        str(merged.get(CONF_LANG, DEFAULT_LANG)),
     )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up oblenergo-bot from a config entry."""
-    base_url, scan_interval_s, lang = _entry_settings(entry)
+    base_url, scan_interval_s = _entry_settings(entry)
     session = aiohttp.ClientSession()
-    coordinator = OblenergoBotCoordinator(hass, session, base_url, scan_interval_s, lang)
+    coordinator = OblenergoBotCoordinator(hass, session, base_url, scan_interval_s)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     try:
         await coordinator.async_config_entry_first_refresh()
@@ -140,8 +119,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload the entry so the coordinator picks up a changed URL, interval,
-    or language."""
+    """Reload the entry so the coordinator picks up a changed URL or interval."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 

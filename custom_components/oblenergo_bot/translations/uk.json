@@ -6,13 +6,11 @@
         "description": "Вкажіть, де Home Assistant може досягти вашого екземпляра oblenergo-bot.",
         "data": {
           "base_url": "Базова URL-адреса",
-          "scan_interval": "Інтервал опитування (секунди)",
-          "lang": "Мова статусу"
+          "scan_interval": "Інтервал опитування (секунди)"
         },
         "data_description": {
           "base_url": "Базова URL-адреса екземпляра, напр. http://homeassistant.local:8280",
-          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах",
-          "lang": "Мова локалізованого слова статусу бота (uk або en); опитування несе її як ?lang="
+          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах"
         }
       }
     },
@@ -30,13 +28,11 @@
         "title": "Параметри oblenergo-bot",
         "data": {
           "base_url": "Базова URL-адреса",
-          "scan_interval": "Інтервал опитування (секунди)",
-          "lang": "Мова статусу"
+          "scan_interval": "Інтервал опитування (секунди)"
         },
         "data_description": {
           "base_url": "Базова URL-адреса екземпляра, напр. http://homeassistant.local:8280",
-          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах",
-          "lang": "Мова локалізованого слова статусу бота (uk або en); опитування несе її як ?lang="
+          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах"
         }
       }
     },
@@ -47,16 +43,14 @@
   },
   "entity": {
     "sensor": {
-      "outage_status": {
-        "name": "Статус відключення"
-      },
       "status_message": {
-        "name": "Повідомлення про статус"
-      }
-    },
-    "binary_sensor": {
-      "outage_active": {
-        "name": "Відключення активне"
+        "name": "Повідомлення статусу"
+      },
+      "outage_start": {
+        "name": "Початок відключення"
+      },
+      "restore_eta": {
+        "name": "Орієнтовний час увімкнення"
       }
     }
   }

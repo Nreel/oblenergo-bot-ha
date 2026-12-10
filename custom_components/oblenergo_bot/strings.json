@@ -6,13 +6,11 @@
         "description": "Enter where Home Assistant can reach your oblenergo-bot instance.",
         "data": {
           "base_url": "Base URL",
-          "scan_interval": "Poll interval (seconds)",
-          "lang": "Status language"
+          "scan_interval": "Poll interval (seconds)"
         },
         "data_description": {
           "base_url": "Base URL of the instance, e.g. http://homeassistant.local:8280",
-          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds",
-          "lang": "Language of the bot's localized status word (uk or en); the poll carries it as ?lang="
+          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds"
         }
       }
     },
@@ -30,13 +28,11 @@
         "title": "oblenergo-bot options",
         "data": {
           "base_url": "Base URL",
-          "scan_interval": "Poll interval (seconds)",
-          "lang": "Status language"
+          "scan_interval": "Poll interval (seconds)"
         },
         "data_description": {
           "base_url": "Base URL of the instance, e.g. http://homeassistant.local:8280",
-          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds",
-          "lang": "Language of the bot's localized status word (uk or en); the poll carries it as ?lang="
+          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds"
         }
       }
     },
@@ -47,16 +43,14 @@
   },
   "entity": {
     "sensor": {
-      "outage_status": {
-        "name": "Outage status"
-      },
       "status_message": {
         "name": "Status message"
-      }
-    },
-    "binary_sensor": {
-      "outage_active": {
-        "name": "Outage active"
+      },
+      "outage_start": {
+        "name": "Outage start"
+      },
+      "restore_eta": {
+        "name": "Restore ETA"
       }
     }
   }

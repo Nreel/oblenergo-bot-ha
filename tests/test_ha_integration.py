@@ -30,143 +30,80 @@ def _load_pure_module(name: str, filename: str) -> Any:
 
 api_mapping = _load_pure_module("oblenergo_bot_api_mapping", "api_mapping.py")
 
-#: A pre-1.1.0 payload (no `status_label` / `status_text` / `history`) — the
-#: shape older bots answer; the mapping must degrade gracefully.
+#: The v2 contract payload — `GET /api/ha` answers with exactly these keys.
 OUTAGE_PAYLOAD: dict[str, Any] = {
-    "status": "planned",
-    "is_outage": True,
-    "address_label": "Дніпро м. (Дніпроп. обл.) / Набережне шосе / 5 буд.",
+    "status_text": "Відключення заплановано на 10 грудня, 08:00–14:00.",
     "outage_start": "2026-12-10T08:00:00+02:00",
     "restore_eta": "2026-12-10T14:00:00+02:00",
-    "registered_at": "2026-12-08T19:30:00+02:00",
-    "last_fetch_at": "2026-12-10T09:00:00+02:00",
     "error": None,
-    "next_fetch_at": "2026-12-10T09:05:00+02:00",
+    "last_fetch_at": "2026-12-10T09:00:00+02:00",
 }
 
-#: No known outage, but the last fetch failed — `error` carries the message.
+#: No outage scheduled, but the last fetch failed — `error` carries the
+#: message and both timestamps are null.
 NO_OUTAGE_PAYLOAD: dict[str, Any] = {
-    "status": "none",
-    "is_outage": False,
-    "address_label": "Дніпро м. (Дніпроп. обл.) / Набережне шосе / 5 буд.",
+    "status_text": "",
     "outage_start": None,
     "restore_eta": None,
-    "registered_at": None,
-    "last_fetch_at": "2026-12-10T09:00:00+02:00",
     "error": "The address lists could not be loaded — please try again.",
-    "next_fetch_at": "2026-12-10T09:05:00+02:00",
-}
-
-#: The v1.1.0 contract payload — `GET /api/ha?lang=…` answers with the
-#: localized fields; `history` is newest-first.
-CONTRACT_PAYLOAD: dict[str, Any] = {
-    "status": "planned",
-    "status_label": "Заплановано",
-    "status_text": "Відключення заплановано на 10 грудня, 08:00–14:00.",
-    "placeholder_text": "",
-    "history": [
-        {"at": "2026-12-10T09:00:00+02:00", "kind": "fetch", "text": "Дані оновлено"},
-        {"at": "2026-12-10T08:00:00+02:00", "kind": "outage", "text": "Заплановано відключення 08:00–14:00"},
-    ],
-    "is_outage": True,
-    "address_label": "Дніпро м. (Дніпроп. обл.) / Набережне шосе / 5 буд.",
-    "outage_start": "2026-12-10T08:00:00+02:00",
-    "restore_eta": "2026-12-10T14:00:00+02:00",
-    "registered_at": "2026-12-08T19:30:00+02:00",
     "last_fetch_at": "2026-12-10T09:00:00+02:00",
-    "error": None,
-    "next_fetch_at": "2026-12-10T09:05:00+02:00",
 }
 
 
-def test_outage_payload_maps_to_state_attributes_and_binary():
-    mapped = api_mapping.map_ha_payload(OUTAGE_PAYLOAD)
-    assert mapped.state == "planned"
-    assert mapped.outage_active is True
-    # Every field except the state keys passes through verbatim.
-    assert mapped.attributes == {k: v for k, v in OUTAGE_PAYLOAD.items() if k != "status"}
-    # The mapping behaves as the plain tuple (state, message, status key,
-    # attributes, on/off).
-    state, message, status_key, attributes, outage_active = mapped
-    assert (state, message, status_key, attributes, outage_active) == (
-        "planned",
-        "",
-        "planned",
-        mapped.attributes,
-        True,
-    )
+def test_status_message_is_text_or_empty():
+    assert api_mapping.status_message(OUTAGE_PAYLOAD) == OUTAGE_PAYLOAD["status_text"]
+    # Absent, null, or empty — the state is the empty string, never None.
+    assert api_mapping.status_message({}) == ""
+    assert api_mapping.status_message({"status_text": ""}) == ""
+    assert api_mapping.status_message({"status_text": None}) == ""
 
 
-def test_no_outage_payload_keeps_error_and_dates_verbatim():
-    mapped = api_mapping.map_ha_payload(NO_OUTAGE_PAYLOAD)
-    assert mapped.state == "none"
-    assert mapped.outage_active is False
-    assert mapped.attributes["error"] == NO_OUTAGE_PAYLOAD["error"]
-    assert mapped.attributes["is_outage"] is False
-    assert mapped.attributes["next_fetch_at"] == NO_OUTAGE_PAYLOAD["next_fetch_at"]
-    assert "status" not in mapped.attributes
+def test_outage_start_and_restore_eta_are_iso_or_none():
+    assert api_mapping.outage_start(OUTAGE_PAYLOAD) == "2026-12-10T08:00:00+02:00"
+    assert api_mapping.restore_eta(OUTAGE_PAYLOAD) == "2026-12-10T14:00:00+02:00"
+    # Null, absent, or empty — unknown (None), never a crash.
+    assert api_mapping.outage_start(NO_OUTAGE_PAYLOAD) is None
+    assert api_mapping.restore_eta(NO_OUTAGE_PAYLOAD) is None
+    assert api_mapping.outage_start({}) is None
+    assert api_mapping.restore_eta({"restore_eta": None}) is None
+    assert api_mapping.restore_eta({"restore_eta": ""}) is None
 
 
-def test_missing_keys_are_total():
-    empty = api_mapping.map_ha_payload({})
-    # With neither `status_label` nor `status` the state is the empty string.
-    assert (empty.state, empty.attributes, empty.outage_active) == ("", {}, False)
-    partial = api_mapping.map_ha_payload({"status": "unknown"})
-    assert partial.state == "unknown"
-    assert partial.outage_active is False
-    assert partial.attributes == {}
-    # A falsy or null `is_outage` is off, exactly like an absent one.
-    assert api_mapping.map_ha_payload({"is_outage": None}).outage_active is False
-    assert api_mapping.map_ha_payload({"is_outage": 0}).outage_active is False
+def test_diagnostics_carry_error_and_last_fetch_at_verbatim():
+    assert api_mapping.diagnostics(OUTAGE_PAYLOAD) == {
+        "error": OUTAGE_PAYLOAD["error"],
+        "last_fetch_at": OUTAGE_PAYLOAD["last_fetch_at"],
+    }
+    error_payload = api_mapping.diagnostics(NO_OUTAGE_PAYLOAD)
+    assert error_payload["error"] == NO_OUTAGE_PAYLOAD["error"]
+    assert error_payload["last_fetch_at"] == NO_OUTAGE_PAYLOAD["last_fetch_at"]
+    # A missing key stays None — the attribute set is fixed, nothing else.
+    assert api_mapping.diagnostics({}) == {"error": None, "last_fetch_at": None}
 
 
-def test_outage_status_state_prefers_label_then_status_key():
-    # The localized human word wins when present…
-    assert api_mapping.outage_status_state({"status_label": "Заплановано", "status": "planned"}) == "Заплановано"
-    # …the raw machine key is the fallback when it is absent…
-    assert api_mapping.outage_status_state({"status": "planned"}) == "planned"
-    # …and an empty label falls through to it just the same.
-    assert api_mapping.outage_status_state({"status_label": "", "status": "planned"}) == "planned"
-    # With neither — the bot omits display fields per its settings — the
-    # state is the empty string, never None.
-    assert api_mapping.outage_status_state({"status_label": ""}) == ""
-    assert api_mapping.outage_status_state({}) == ""
+def test_mapping_is_total_for_missing_keys():
+    # An empty payload degrades every view without raising.
+    assert api_mapping.status_message({}) == ""
+    assert api_mapping.outage_start({}) is None
+    assert api_mapping.restore_eta({}) is None
+    assert api_mapping.diagnostics({}) == {"error": None, "last_fetch_at": None}
+    # A partially-answering bot: only some keys present.
+    partial = {"status_text": "Світло з'явиться о 14:00."}
+    assert api_mapping.status_message(partial) == "Світло з'явиться о 14:00."
+    assert api_mapping.outage_start(partial) is None
+    assert api_mapping.restore_eta(partial) is None
 
 
-def test_status_message_state_is_text_or_empty():
-    assert api_mapping.status_message_state({"status_text": "Світло з'явиться о 14:00."}) == "Світло з'явиться о 14:00."
-    assert api_mapping.status_message_state({}) == ""
-    assert api_mapping.status_message_state({"status_text": ""}) == ""
-    assert api_mapping.status_message_state({"status_text": "", "status_label": "Планове"}) == "Планове"
-    assert api_mapping.status_message_state({"status_label": "Planned"}) == "Planned"
-    assert api_mapping.status_message_state({"status_text": None}) == ""
+def test_api_url_has_no_lang_option():
+    assert api_mapping.api_url("http://h:8280") == "http://h:8280/api/ha"
 
 
-def test_contract_payload_maps_to_both_sensor_states():
-    mapped = api_mapping.map_ha_payload(CONTRACT_PAYLOAD)
-    assert mapped.state == CONTRACT_PAYLOAD["status_label"]
-    assert mapped.status_message == CONTRACT_PAYLOAD["status_text"]
-    assert mapped.status_key == "planned"
-    assert mapped.outage_active is True
-    # The state keys are not attributes; everything else passes through.
-    assert mapped.attributes == {k: v for k, v in CONTRACT_PAYLOAD.items() if k not in ("status", "status_text")}
-    # The history passes through untouched, newest-first.
-    assert mapped.attributes["history"] == CONTRACT_PAYLOAD["history"]
-    assert mapped.attributes["placeholder_text"] == ""
-
-
-def test_sensor_attributes_carry_the_status_key():
-    mapped = api_mapping.map_ha_payload(OUTAGE_PAYLOAD)
-    attributes = api_mapping.status_sensor_attributes(mapped)
-    assert attributes["status_key"] == "planned"
-    assert attributes["address_label"] == OUTAGE_PAYLOAD["address_label"]
-    assert "status" not in attributes
-    assert "status_text" not in attributes
-
-
-def test_api_url_carries_the_lang_option():
-    assert api_mapping.api_url("http://h:8280", "uk") == "http://h:8280/api/ha?lang=uk"
-    assert api_mapping.api_url("http://h:8280", "en") == "http://h:8280/api/ha?lang=en"
+def test_normalize_base_url_strips_pasted_api_path():
+    assert api_mapping.normalize_base_url("http://h:8280/api/ha") == "http://h:8280"
+    assert api_mapping.normalize_base_url(" http://h:8280/api/ha/ ") == "http://h:8280"
+    assert api_mapping.normalize_base_url("HTTP://H:8280/API/HA") == "HTTP://H:8280"
+    assert api_mapping.normalize_base_url("http://h:8280/") == "http://h:8280"
+    assert api_mapping.normalize_base_url("http://h:8280") == "http://h:8280"
 
 
 def test_manifest_matches_folder_and_design():
@@ -177,7 +114,7 @@ def test_manifest_matches_folder_and_design():
     assert manifest["integration_type"] == "service"
     assert manifest["iot_class"] == "cloud_polling"
     assert manifest["documentation"] == "https://github.com/Nreel/oblenergo-bot"
-    assert manifest["version"] == "1.1.1"
+    assert manifest["version"] == "2.0.0"
     assert manifest["requirements"] == []
     assert manifest["dependencies"] == []
 
@@ -206,23 +143,24 @@ def test_strings_and_translations_share_one_key_set():
 def test_config_flow_fields_and_errors_are_in_strings():
     strings = _load_json(INTEGRATION_DIR / "strings.json")
     user = strings["config"]["step"]["user"]
-    assert set(user["data"]) == {"base_url", "scan_interval", "lang"}
-    assert set(user["data_description"]) == {"base_url", "scan_interval", "lang"}
+    assert set(user["data"]) == {"base_url", "scan_interval"}
+    assert set(user["data_description"]) == {"base_url", "scan_interval"}
     assert set(strings["config"]["error"]) == {"cannot_connect", "not_oblenergo"}
     assert set(strings["config"]["abort"]) == {"already_configured"}
     init = strings["options"]["step"]["init"]
-    assert set(init["data"]) == {"base_url", "scan_interval", "lang"}
+    assert set(init["data"]) == {"base_url", "scan_interval"}
     assert set(strings["options"]["error"]) == {"cannot_connect", "not_oblenergo"}
-    # Entity names for both platforms, under their translation keys.
-    assert "outage_status" in strings["entity"]["sensor"]
-    assert "status_message" in strings["entity"]["sensor"]
-    assert "outage_active" in strings["entity"]["binary_sensor"]
+    # The three info sensors, under their translation keys; no binary sensor.
+    assert set(strings["entity"]["sensor"]) == {"status_message", "outage_start", "restore_eta"}
+    assert "binary_sensor" not in strings["entity"]
 
 
-def test_normalize_base_url_strips_pasted_api_path():
-    mod = _load_pure_module("oblenergo_api_mapping_norm", "api_mapping.py")
-    assert mod.normalize_base_url("http://h:8280/api/ha") == "http://h:8280"
-    assert mod.normalize_base_url(" http://h:8280/api/ha/ ") == "http://h:8280"
-    assert mod.normalize_base_url("HTTP://H:8280/API/HA") == "HTTP://H:8280"
-    assert mod.normalize_base_url("http://h:8280/") == "http://h:8280"
-    assert mod.normalize_base_url("http://h:8280") == "http://h:8280"
+def test_entity_names_en_and_uk():
+    en = _load_json(INTEGRATION_DIR / "translations" / "en.json")["entity"]["sensor"]
+    uk = _load_json(INTEGRATION_DIR / "translations" / "uk.json")["entity"]["sensor"]
+    assert {entry["name"] for entry in en.values()} == {"Status message", "Outage start", "Restore ETA"}
+    assert {entry["name"] for entry in uk.values()} == {
+        "Повідомлення статусу",
+        "Початок відключення",
+        "Орієнтовний час увімкнення",
+    }
