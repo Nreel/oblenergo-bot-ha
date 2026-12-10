@@ -6,11 +6,13 @@
         "description": "Enter where Home Assistant can reach your oblenergo-bot instance.",
         "data": {
           "base_url": "Base URL",
-          "scan_interval": "Poll interval (seconds)"
+          "scan_interval": "Poll interval (seconds)",
+          "lang": "Status language"
         },
         "data_description": {
           "base_url": "Base URL of the instance, e.g. http://homeassistant.local:8280",
-          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds"
+          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds",
+          "lang": "Language of the bot's localized status word (uk or en); the poll carries it as ?lang="
         }
       }
     },
@@ -28,11 +30,13 @@
         "title": "oblenergo-bot options",
         "data": {
           "base_url": "Base URL",
-          "scan_interval": "Poll interval (seconds)"
+          "scan_interval": "Poll interval (seconds)",
+          "lang": "Status language"
         },
         "data_description": {
           "base_url": "Base URL of the instance, e.g. http://homeassistant.local:8280",
-          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds"
+          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds",
+          "lang": "Language of the bot's localized status word (uk or en); the poll carries it as ?lang="
         }
       }
     },
@@ -45,6 +49,9 @@
     "sensor": {
       "outage_status": {
         "name": "Outage status"
+      },
+      "status_message": {
+        "name": "Status message"
       }
     },
     "binary_sensor": {

@@ -5,10 +5,11 @@ oblenergo.kharkiv.ua for scheduled power outages and restriction schedules at
 one admin-chosen address (the bot's own repository is private).
 
 This repository is a **thin client**: it never imports the bot, it only polls
-`GET {base_url}/api/ha` on a running oblenergo-bot instance and mirrors the
-JSON payload into Home Assistant entities. The payload contract is documented
-in the bot's `docs/CONTRACT.md`; missing fields degrade to empty attributes,
-never to a crash.
+`GET {base_url}/api/ha?lang=…` on a running oblenergo-bot instance and mirrors
+the JSON payload into Home Assistant entities. The payload contract is
+documented in the bot's `docs/CONTRACT.md`; missing fields degrade gracefully
+— the status word falls back to the raw `status` key, the status message to
+an empty state — never to a crash.
 
 ## Entities
 
@@ -16,11 +17,37 @@ One device, **Oblenergo bot**:
 
 | Entity | Kind | Meaning |
 |---|---|---|
-| `sensor.*_outage_status` | sensor | state = the bot's raw `status` key; attributes carry every `/api/ha` field (`address_label`, `outage_start`, `restore_eta`, `registered_at`, `last_fetch_at`, `next_fetch_at`, `error`) |
+| `sensor.*_outage_status` | sensor | state = the bot's localized status word `status_label` (fallback: the raw `status` key, then `""` when the bot sends neither); the `status_key` attribute carries the raw machine key; attributes carry every other `/api/ha` field verbatim (`address_label`, `outage_start`, `restore_eta`, `registered_at`, `last_fetch_at`, `next_fetch_at`, `error`) |
+| `sensor.*_status_message` | sensor | state = the bot's split `status_text` (empty when the bot sends none); attributes carry the rest of the payload verbatim — `status_label`, `status_key`, `placeholder_text`, `history` (the last 10 events, newest first, each with `at`/`kind`/`text`), dates, `error`, fetch times |
 | `binary_sensor.*_outage_active` | binary sensor (`problem`) | on = an outage or restriction is active at the address |
 
-Pull-only: if the bot is unreachable both entities go `unavailable` — that is
-the failure signal.
+The `Outage status` sensor shows the localized human word (for example
+`Заплановано` / `Planned`), not the lowercase machine key — the raw key stays
+available as the `status_key` attribute.
+
+Fields absent from `/api/ha` reflect the bot's **Displayed fields** settings:
+the bot omits the keys whose displayed field is switched off, the HA
+attributes simply lack them (undefined), and the entities keep working.
+
+The bot's own errors surface as the `error` attribute on the sensors; when
+the bot is unreachable, every entity goes `unavailable` — that is the
+failure signal.
+
+### Dashboard snippet
+
+A ready markdown card showing the status blob and the history (adjust the
+entity id to your instance):
+
+```yaml
+type: markdown
+title: Oblenergo bot
+content: |
+  ### {{ states('sensor.oblenergo_bot_status_message') }}
+
+  {% for h in (state_attr('sensor.oblenergo_bot_status_message', 'history') or []) %}
+  - {{ h.at }} · {{ h.kind }} · {{ h.text }}
+  {% endfor %}
+```
 
 ## Install
 
@@ -32,8 +59,8 @@ warning once, then **Add from link** →
 connect GitHub via device sign-in — public information only, no token).
 Install the **oblenergo-bot** repository, restart if asked, then Settings →
 Devices & services → **Add integration → "oblenergo-bot"** → enter the bot's
-base URL (e.g. `http://homeassistant.local:8280`) and the poll interval in
-seconds.
+base URL (e.g. `http://homeassistant.local:8280`), the poll interval in
+seconds, and the status language (Ukrainian or English).
 
 Updates arrive as GitHub releases: the Marketplace checks every 6 hours
 (custom repositories with a GitHub connection: every 48) and shows each
@@ -49,7 +76,11 @@ mean repeating the copy.
 
 - The config flow validates the URL by actually calling `/api/ha`: a wrong
   endpoint reports `not_oblenergo`, an unreachable host `cannot_connect`.
-- The options flow changes URL and poll interval later (entry reload).
+- Every poll carries the chosen status language as `?lang=uk` (the default)
+  or `?lang=en`, i.e. `GET {base_url}/api/ha?lang=…`; change it later in the
+  options flow.
+- The options flow changes URL, poll interval, and status language later
+  (entry reload).
 - Entity names are translated (English / Ukrainian).
 
 ## Tests

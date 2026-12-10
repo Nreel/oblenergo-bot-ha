@@ -1,10 +1,12 @@
 """The oblenergo-bot Home Assistant custom integration.
 
-Polls `GET {base_url}/api/ha` from a self-hosted oblenergo-bot instance and
-exposes it as entities: a text sensor carrying the bot's `status` (with every
-payload field as an attribute) and a problem binary sensor for "outage
-active". Pull-only by design — when the bot is down the entities go
-`unavailable`, which is the failure signal.
+Polls `GET {base_url}/api/ha?lang=…` from a self-hosted oblenergo-bot
+instance and exposes it as entities: two text sensors — the outage status
+word (`status_label`, falling back to the raw `status`) and the status
+message (`status_text`), each with every payload field as an attribute —
+plus a problem binary sensor for "outage active". Pull-only by design —
+when the bot is down the entities go `unavailable`, which is the failure
+signal.
 """
 
 from __future__ import annotations
@@ -22,12 +24,15 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api_mapping import HaMapping, map_ha_payload
+from .api_mapping import HaMapping, api_url, map_ha_payload
 
 DOMAIN: Final = "oblenergo_bot"
 CONF_BASE_URL: Final = "base_url"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
+CONF_LANG: Final = "lang"
 DEFAULT_SCAN_INTERVAL_S: Final = 60
+#: The language of the bot's localized status word when an entry does not say.
+DEFAULT_LANG: Final = "uk"
 #: A single `/api/ha` poll must answer within this many seconds.
 REQUEST_TIMEOUT_S: Final = 15
 PLATFORMS: Final[list[Platform]] = [Platform.SENSOR, Platform.BINARY_SENSOR]
@@ -68,13 +73,15 @@ class OblenergoBotCoordinator(DataUpdateCoordinator[HaMapping]):
         session: aiohttp.ClientSession,
         base_url: str,
         scan_interval_s: int,
+        lang: str,
     ) -> None:
         super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=scan_interval_s))
         self.base_url = base_url
         self.session = session
+        self.lang = lang
 
     async def _async_update_data(self) -> HaMapping:
-        url = f"{self.base_url}/api/ha"
+        url = api_url(self.base_url, self.lang)
         timeout = aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_S)
         try:
             async with self.session.get(url, timeout=timeout) as resp:
@@ -90,17 +97,23 @@ class OblenergoBotCoordinator(DataUpdateCoordinator[HaMapping]):
         return map_ha_payload(payload)
 
 
-def _entry_settings(entry: ConfigEntry) -> tuple[str, int]:
-    """The effective (base URL, poll interval in seconds): options override the entry data."""
+def _entry_settings(entry: ConfigEntry) -> tuple[str, int, str]:
+    """The effective (base URL, poll interval in seconds, status language):
+    options override the entry data; entries saved before the language field
+    existed fall back to the default."""
     merged = {**entry.data, **entry.options}
-    return str(merged[CONF_BASE_URL]).rstrip("/"), int(merged[CONF_SCAN_INTERVAL])
+    return (
+        str(merged[CONF_BASE_URL]).rstrip("/"),
+        int(merged[CONF_SCAN_INTERVAL]),
+        str(merged.get(CONF_LANG, DEFAULT_LANG)),
+    )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up oblenergo-bot from a config entry."""
-    base_url, scan_interval_s = _entry_settings(entry)
+    base_url, scan_interval_s, lang = _entry_settings(entry)
     session = aiohttp.ClientSession()
-    coordinator = OblenergoBotCoordinator(hass, session, base_url, scan_interval_s)
+    coordinator = OblenergoBotCoordinator(hass, session, base_url, scan_interval_s, lang)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     try:
         await coordinator.async_config_entry_first_refresh()
@@ -114,7 +127,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload the entry so the coordinator picks up a changed URL or interval."""
+    """Reload the entry so the coordinator picks up a changed URL, interval,
+    or language."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 
