@@ -72,6 +72,12 @@ class OblenergoBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=scan_interval_s))
         self.base_url = base_url
         self.session = session
+        self._logged_first = False
+
+    def _fail(self, reason: str) -> UpdateFailed:
+        """Log the failure reason, then build the `UpdateFailed` to raise."""
+        _LOGGER.warning("oblenergo-bot: update failed — %s", reason)
+        return UpdateFailed(reason)
 
     async def _async_update_data(self) -> dict[str, Any]:
         url = api_url(self.base_url)
@@ -79,14 +85,22 @@ class OblenergoBotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             async with self.session.get(url, timeout=timeout) as resp:
                 if resp.status != 200:
-                    raise UpdateFailed(f"oblenergo-bot answered HTTP {resp.status} for {url}")
+                    raise self._fail(f"oblenergo-bot answered HTTP {resp.status} for {url}")
                 payload: object = await resp.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise UpdateFailed(f"error talking to oblenergo-bot at {url}: {err}") from err
+            raise self._fail(f"error talking to oblenergo-bot at {url}: {err}") from err
         except ValueError as err:
-            raise UpdateFailed(f"invalid JSON from oblenergo-bot at {url}: {err}") from err
+            raise self._fail(f"invalid JSON from oblenergo-bot at {url}: {err}") from err
         if not isinstance(payload, dict):
-            raise UpdateFailed(f"expected a JSON object from {url}")
+            raise self._fail(f"expected a JSON object from {url}")
+        if not self._logged_first:
+            self._logged_first = True
+            status_text = payload.get("status_text")
+            _LOGGER.info(
+                "oblenergo-bot: first payload keys=%s status_text_len=%s",
+                sorted(payload),
+                len(status_text) if isinstance(status_text, str) else 0,
+            )
         return payload
 
 

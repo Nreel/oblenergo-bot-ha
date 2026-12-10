@@ -9,7 +9,7 @@ This repository is a **thin client**: it never imports the bot, it only polls
 JSON payload into Home Assistant entities. The payload carries exactly the
 status message, the outage start, the restore ETA, and the bot's own
 `error` / `last_fetch_at` diagnostics; missing fields degrade gracefully —
-the message to an empty state, the timestamps to unknown — never to a crash.
+the message and the timestamps to an em dash — never to a crash.
 
 ## Entities
 
@@ -17,9 +17,9 @@ One device, **Oblenergo bot**, three info sensors:
 
 | Entity | Kind | Meaning |
 |---|---|---|
-| `sensor.*_status_message` | sensor | state = the bot's status message `status_text` (`""` when the bot has none to tell); attributes: `error`, `last_fetch_at` |
-| `sensor.*_outage_start` | sensor (`timestamp`) | state = when the outage starts (`outage_start`, ISO); unknown when the bot reports none; attributes: `error`, `last_fetch_at` |
-| `sensor.*_restore_eta` | sensor (`timestamp`) | state = when power is expected back (`restore_eta`, ISO); unknown when the bot reports none; attributes: `error`, `last_fetch_at` |
+| `sensor.*_status_message` | sensor | state = the bot's status message `status_text` (an em dash instead of Unknown when the bot has no text yet); attributes: `error`, `last_fetch_at` |
+| `sensor.*_outage_start` | sensor | state = the outage start as a formatted clock time (10.12.2026 16:41), em dash when none; attributes: `error`, `last_fetch_at` |
+| `sensor.*_restore_eta` | sensor | state = the restore ETA as a formatted clock time (10.12.2026 16:41), em dash when none; attributes: `error`, `last_fetch_at` |
 
 Every entity carries the bot's `error` and `last_fetch_at` as its only
 attributes, verbatim. When the bot is unreachable, every entity goes
@@ -54,6 +54,8 @@ mean repeating the copy.
   endpoint reports `not_oblenergo`, an unreachable host `cannot_connect`.
 - The options flow changes the URL and the poll interval later (entry reload).
 - Entity names are translated (English / Ukrainian).
+- Entities left over from v1 (`Outage status`, `Outage active`) are orphans
+  after the update — delete them via the entity's detail page menu.
 
 ## Dashboard
 

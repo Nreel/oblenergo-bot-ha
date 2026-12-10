@@ -22,11 +22,16 @@ mid-deploy bot) degrades gracefully instead of raising.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any, Final
 
 #: The endpoint path the bot answers on. Users sometimes paste the full
 #: endpoint into the setup form; `normalize_base_url` strips it back off.
 API_PATH: Final = "/api/ha"
+
+#: The state for a timestamp the bot has not (yet) reported: an em dash —
+#: a plain-text state, never empty, because HA renders `""` as Unknown.
+NO_VALUE_DISPLAY: Final = "—"
 
 
 def api_url(base_url: str) -> str:
@@ -64,6 +69,31 @@ def restore_eta(payload: Mapping[str, Any]) -> str | None:
     absent, null, or empty — unknown until the bot reports a restore."""
     value = payload.get("restore_eta")
     return value if isinstance(value, str) and value else None
+
+
+def _format_display(iso: str | None) -> str:
+    """An ISO stamp as a formatted clock time — `10.12.2026 16:41` in the
+    stamp's own offset, no time-zone conversion; the em dash for anything
+    missing or unparseable."""
+    if not iso:
+        return NO_VALUE_DISPLAY
+    try:
+        return datetime.fromisoformat(iso).strftime("%d.%m.%Y %H:%M")
+    except ValueError:
+        return NO_VALUE_DISPLAY
+
+
+def outage_start_display(payload: Mapping[str, Any]) -> str:
+    """The `Outage start` sensor state: the outage start as a formatted
+    clock time (`10.12.2026 08:00`), the em dash when the bot reports
+    none."""
+    return _format_display(outage_start(payload))
+
+
+def restore_eta_display(payload: Mapping[str, Any]) -> str:
+    """The `Restore ETA` sensor state: the restore ETA as a formatted clock
+    time (`10.12.2026 14:00`), the em dash when the bot reports none."""
+    return _format_display(restore_eta(payload))
 
 
 def diagnostics(payload: Mapping[str, Any]) -> dict[str, Any]:

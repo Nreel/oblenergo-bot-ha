@@ -69,6 +69,35 @@ def test_outage_start_and_restore_eta_are_iso_or_none():
     assert api_mapping.restore_eta({"restore_eta": ""}) is None
 
 
+def test_display_functions_format_clock_times():
+    # Formatted clock time — `10.12.2026 16:41`: seconds dropped, the
+    # stamp's own offset kept (no time-zone conversion).
+    assert api_mapping.outage_start_display(OUTAGE_PAYLOAD) == "10.12.2026 08:00"
+    assert api_mapping.restore_eta_display(OUTAGE_PAYLOAD) == "10.12.2026 14:00"
+    sample = {"outage_start": "2026-12-10T16:41:43+02:00", "restore_eta": "2026-12-10T16:41:43+02:00"}
+    assert api_mapping.outage_start_display(sample) == "10.12.2026 16:41"
+    assert api_mapping.restore_eta_display(sample) == "10.12.2026 16:41"
+
+
+def test_display_functions_fall_back_to_em_dash():
+    # Missing, null, empty, or garbage — the em dash, never a crash.
+    assert api_mapping.outage_start_display(NO_OUTAGE_PAYLOAD) == "—"
+    assert api_mapping.restore_eta_display(NO_OUTAGE_PAYLOAD) == "—"
+    assert api_mapping.outage_start_display({}) == "—"
+    assert api_mapping.restore_eta_display({"restore_eta": None}) == "—"
+    assert api_mapping.restore_eta_display({"restore_eta": ""}) == "—"
+    assert api_mapping.outage_start_display({"outage_start": "not-a-date"}) == "—"
+    assert api_mapping.restore_eta_display({"restore_eta": 42}) == "—"
+
+
+def test_status_message_state_is_never_empty():
+    # The Status message sensor renders `status_message(payload) or "—"`:
+    # a missing or empty status_text becomes the em dash state, never the
+    # empty string that HA renders as Unknown.
+    for payload in ({}, {"status_text": None}, {"status_text": ""}, NO_OUTAGE_PAYLOAD):
+        assert (api_mapping.status_message(payload) or "—") == "—"
+
+
 def test_diagnostics_carry_error_and_last_fetch_at_verbatim():
     assert api_mapping.diagnostics(OUTAGE_PAYLOAD) == {
         "error": OUTAGE_PAYLOAD["error"],
@@ -114,7 +143,7 @@ def test_manifest_matches_folder_and_design():
     assert manifest["integration_type"] == "service"
     assert manifest["iot_class"] == "cloud_polling"
     assert manifest["documentation"] == "https://github.com/Nreel/oblenergo-bot"
-    assert manifest["version"] == "2.0.0"
+    assert manifest["version"] == "2.0.1"
     assert manifest["requirements"] == []
     assert manifest["dependencies"] == []
 
