@@ -24,16 +24,26 @@ the failure signal.
 
 ## Install
 
-**HACS (recommended).** HACS → ⋮ → Custom repositories → add
-`https://github.com/Nreel/oblenergo-bot-ha`, category **Integration** →
-install **oblenergo-bot** → restart Home Assistant → Settings → Devices &
-Services → **Add Integration → "oblenergo-bot"** → enter the bot's base URL
-(e.g. `http://homeassistant.local:8280`) and the poll interval in seconds.
-Future updates appear in HACS like any other integration.
+**Marketplace (recommended, Home Assistant 2026.11+).** Home Assistant now ships
+the native **Marketplace** integration (Settings → Marketplace); the old HACS
+store is broken on 2026.11 and newer and is not needed. Accept the Marketplace
+warning once, then **Add from link** →
+`https://github.com/Nreel/oblenergo-bot-ha` (the Marketplace asks you to
+connect GitHub via device sign-in — public information only, no token).
+Install the **oblenergo-bot** repository, restart if asked, then Settings →
+Devices & services → **Add integration → "oblenergo-bot"** → enter the bot's
+base URL (e.g. `http://homeassistant.local:8280`) and the poll interval in
+seconds.
 
-**Manual (no HACS).** Copy `custom_components/oblenergo_bot` into
+Updates arrive as GitHub releases: the Marketplace checks every 6 hours
+(custom repositories with a GitHub connection: every 48) and shows each
+repository's update entity under Settings → **Updates**. Enable a repository's
+**Pre-release** switch only if you want pre-release tags.
+
+**Manual (no Marketplace).** Copy `custom_components/oblenergo_bot` into
 `/config/custom_components/` (Samba share add-on drag-and-drop, or any
-terminal), restart Home Assistant, then add the integration as above.
+terminal), restart Home Assistant, then add the integration as above. Updates
+mean repeating the copy.
 
 ## Setup notes
 
