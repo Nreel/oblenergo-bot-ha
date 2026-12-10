@@ -33,6 +33,24 @@ API_PATH: Final = "/api/ha"
 #: a plain-text state, never empty, because HA renders `""` as Unknown.
 NO_VALUE_DISPLAY: Final = "—"
 
+#: Home Assistant's entity-state ceiling (`homeassistant.const`'s
+#: `MAX_LENGTH_STATE_STATE`): a longer state is rejected on every update —
+#: the state machine logs the overflow and falls back to `unknown`
+#: permanently (home-assistant/core#182927). The bot's Ukrainian status
+#: text runs ~400 characters, so the message state must be bounded here.
+MAX_STATE_LENGTH: Final = 255
+
+ELLIPSIS: Final = "..."
+
+
+def fit_state(text: str) -> str:
+    """Bound a state string to `MAX_STATE_LENGTH`: unchanged when it fits,
+    else cut at the ceiling with a trailing ellipsis (the full text rides
+    along as the `text` attribute)."""
+    if len(text) <= MAX_STATE_LENGTH:
+        return text
+    return text[: MAX_STATE_LENGTH - len(ELLIPSIS)].rstrip() + ELLIPSIS
+
 
 def api_url(base_url: str) -> str:
     """The URL to poll: `{base_url}/api/ha` — the v2 payload carries no

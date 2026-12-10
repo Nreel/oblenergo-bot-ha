@@ -98,6 +98,32 @@ def test_status_message_state_is_never_empty():
         assert (api_mapping.status_message(payload) or "—") == "—"
 
 
+def test_fit_state_bounds_long_text_to_ha_limit():
+    # HA rejects states longer than 255 characters into a permanent
+    # Unknown (home-assistant/core#182927); the bot's ~400-char Ukrainian
+    # status text must be cut, never passed through.
+    long_text = "Адреса: " + "Триває застосування графіків обмеження споживачів. " * 12
+    assert len(long_text) > api_mapping.MAX_STATE_LENGTH
+    fitted = api_mapping.fit_state(long_text)
+    assert len(fitted) <= api_mapping.MAX_STATE_LENGTH
+    assert fitted.endswith("...")
+    assert fitted.startswith("Адреса:")
+
+
+def test_fit_state_leaves_short_text_untouched():
+    assert api_mapping.fit_state("10.12.2026 16:41") == "10.12.2026 16:41"
+    edge = "x" * api_mapping.MAX_STATE_LENGTH
+    assert api_mapping.fit_state(edge) == edge
+
+
+def test_status_message_state_composition_is_bounded():
+    # What the sensor's native_value computes: the message bounded to the
+    # state limit; the em dash when the bot has no text.
+    payload = dict(OUTAGE_PAYLOAD, status_text="Триває застосування графіків. " * 20)
+    state = api_mapping.fit_state(api_mapping.status_message(payload) or "—")
+    assert len(state) <= api_mapping.MAX_STATE_LENGTH
+    assert state.startswith("Триває")
+
 def test_diagnostics_carry_error_and_last_fetch_at_verbatim():
     assert api_mapping.diagnostics(OUTAGE_PAYLOAD) == {
         "error": OUTAGE_PAYLOAD["error"],
@@ -143,7 +169,7 @@ def test_manifest_matches_folder_and_design():
     assert manifest["integration_type"] == "service"
     assert manifest["iot_class"] == "cloud_polling"
     assert manifest["documentation"] == "https://github.com/Nreel/oblenergo-bot"
-    assert manifest["version"] == "2.0.1"
+    assert manifest["version"] == "2.0.2"
     assert manifest["requirements"] == []
     assert manifest["dependencies"] == []
 

@@ -17,13 +17,17 @@ One device, **Oblenergo bot**, three info sensors:
 
 | Entity | Kind | Meaning |
 |---|---|---|
-| `sensor.*_status_message` | sensor | state = the bot's status message `status_text` (an em dash instead of Unknown when the bot has no text yet); attributes: `error`, `last_fetch_at` |
+| `sensor.*_status_message` | sensor | state = the bot's status message `status_text`, bounded to Home Assistant's 255-character state limit with a trailing `...` (an em dash instead of Unknown when the bot has no text yet); the full untruncated text as the `text` attribute; attributes: `error`, `last_fetch_at`, `text` |
 | `sensor.*_outage_start` | sensor | state = the outage start as a formatted clock time (10.12.2026 16:41), em dash when none; attributes: `error`, `last_fetch_at` |
 | `sensor.*_restore_eta` | sensor | state = the restore ETA as a formatted clock time (10.12.2026 16:41), em dash when none; attributes: `error`, `last_fetch_at` |
 
-Every entity carries the bot's `error` and `last_fetch_at` as its only
-attributes, verbatim. When the bot is unreachable, every entity goes
-`unavailable` — that is the failure signal.
+Every entity carries the bot's `error` and `last_fetch_at` as attributes,
+verbatim; the status message also carries the full `text`. The state itself
+is bounded: Home Assistant rejects entity states longer than 255 characters
+and falls back to `unknown` on every update, so a long status message is cut
+with a trailing `...` (the bot's Ukrainian text runs ~400 characters). When
+the bot is unreachable, every entity goes `unavailable` — that is the
+failure signal.
 
 ## Install
 
