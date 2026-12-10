@@ -137,6 +137,8 @@ def test_status_message_state_is_text_or_empty():
     assert api_mapping.status_message_state({"status_text": "Світло з'явиться о 14:00."}) == "Світло з'явиться о 14:00."
     assert api_mapping.status_message_state({}) == ""
     assert api_mapping.status_message_state({"status_text": ""}) == ""
+    assert api_mapping.status_message_state({"status_text": "", "status_label": "Планове"}) == "Планове"
+    assert api_mapping.status_message_state({"status_label": "Planned"}) == "Planned"
     assert api_mapping.status_message_state({"status_text": None}) == ""
 
 
@@ -175,7 +177,7 @@ def test_manifest_matches_folder_and_design():
     assert manifest["integration_type"] == "service"
     assert manifest["iot_class"] == "cloud_polling"
     assert manifest["documentation"] == "https://github.com/Nreel/oblenergo-bot"
-    assert manifest["version"] == "1.1.0"
+    assert manifest["version"] == "1.1.1"
     assert manifest["requirements"] == []
     assert manifest["dependencies"] == []
 

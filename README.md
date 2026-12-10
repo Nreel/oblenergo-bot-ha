@@ -18,7 +18,7 @@ One device, **Oblenergo bot**:
 | Entity | Kind | Meaning |
 |---|---|---|
 | `sensor.*_outage_status` | sensor | state = the bot's localized status word `status_label` (fallback: the raw `status` key, then `""` when the bot sends neither); the `status_key` attribute carries the raw machine key; attributes carry every other `/api/ha` field verbatim (`address_label`, `outage_start`, `restore_eta`, `registered_at`, `last_fetch_at`, `next_fetch_at`, `error`) |
-| `sensor.*_status_message` | sensor | state = the bot's split `status_text` (empty when the bot sends none); attributes carry the rest of the payload verbatim — `status_label`, `status_key`, `placeholder_text`, `history` (the last 10 events, newest first, each with `at`/`kind`/`text`), dates, `error`, fetch times |
+| `sensor.*_status_message` | sensor | state = the bot's split `status_text`, falling back to `status_label` when the bot sends none (`""` only when it sends neither); attributes carry the rest of the payload verbatim — `status_label`, `status_key`, `placeholder_text`, `history` (the last 10 events, newest first, each with `at`/`kind`/`text`), dates, `error`, fetch times |
 | `binary_sensor.*_outage_active` | binary sensor (`problem`) | on = an outage or restriction is active at the address |
 
 The `Outage status` sensor shows the localized human word (for example
@@ -76,12 +76,26 @@ mean repeating the copy.
 
 - The config flow validates the URL by actually calling `/api/ha`: a wrong
   endpoint reports `not_oblenergo`, an unreachable host `cannot_connect`.
-- Every poll carries the chosen status language as `?lang=uk` (the default)
-  or `?lang=en`, i.e. `GET {base_url}/api/ha?lang=…`; change it later in the
+- Every poll carries the chosen status language as `?lang=en` (the default)
+  or `?lang=uk`, i.e. `GET {base_url}/api/ha?lang=…`; change it later in the
   options flow.
 - The options flow changes URL, poll interval, and status language later
   (entry reload).
 - Entity names are translated (English / Ukrainian).
+
+## Dashboard
+
+`dashboard/oblenergo.yaml` is a paste-ready view mirroring the bot's web UI
+cards — Address, Status, Outage start, Restore ETA, Registered at, Last fetch,
+Next fetch — plus a Recent events table built from the `history` attribute.
+Create a dashboard, open its Raw configuration editor, paste the file, and
+adjust the entity-id prefix to your device slug (Developer Tools → States
+shows the exact ids).
+
+The binary sensor is deliberately not part of the view: its `Problem` /
+`Normal` wording is Home Assistant's `device_class: problem` convention (on =
+a problem is present), and it exists for automations and voice, where On/Off
+is the right language. The human-readable surface is this dashboard.
 
 ## Tests
 

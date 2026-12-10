@@ -1,0 +1,75 @@
+# Paste-ready Home Assistant dashboard mirroring the oblenergo-bot web UI cards:
+# Address, Status, Outage start, Restore ETA, Registered at, Last fetch, Next fetch.
+#
+# How to use:
+#   1. Settings -> Dashboards -> Create dashboard (icon e.g. mdi:transmission-tower-off).
+#   2. Open it -> pencil (Edit dashboard) -> top-right ⋮ -> Raw configuration editor
+#      -> paste this document -> Save.
+#   3. The templates read the integration's attributes. The example entity ids use
+#      the prefix `oblenergo_bot_`; HA prefixes them with your device slug
+#      (e.g. sensor.garazh_oblenergo_bot_status_message) — adjust the three ids
+#      below to match yours (Developer Tools -> States shows the exact ids).
+#
+# The binary sensor (Outage active) stays out of this dashboard: it exists for
+# automations and voice, where On/Off is the right language. Its "Problem"/"Normal"
+# state wording in the UI is the device_class=problem convention, not an error.
+
+title: Oblenergo
+views:
+  - title: Oblenergo
+    path: oblenergo
+    icon: mdi:transmission-tower-off
+    cards:
+      - type: markdown
+        title: Address
+        content: >-
+          {{ state_attr('sensor.oblenergo_bot_status_message', 'address_label') or '—' }}
+
+      - type: markdown
+        title: Status
+        content: >-
+          {{ states('sensor.oblenergo_bot_status_message') }}
+
+          {% set placeholder = state_attr('sensor.oblenergo_bot_status_message', 'placeholder_text') %}
+          {% if placeholder %}
+          <small><em>placeholder block (collapsed in the web UI): {{ placeholder }}</em></small>
+          {% endif %}
+
+      - type: markdown
+        title: Outage start
+        content: >-
+          {% set ts = state_attr('sensor.oblenergo_bot_status_message', 'outage_start') %}
+          {{ as_datetime(ts).strftime('%d %b %Y, %H:%M') if ts else '—' }}
+
+      - type: markdown
+        title: Restore ETA
+        content: >-
+          {% set ts = state_attr('sensor.oblenergo_bot_status_message', 'restore_eta') %}
+          {{ as_datetime(ts).strftime('%d %b %Y, %H:%M') if ts else '—' }}
+
+      - type: markdown
+        title: Registered at
+        content: >-
+          {% set ts = state_attr('sensor.oblenergo_bot_status_message', 'registered_at') %}
+          {{ as_datetime(ts).strftime('%d %b %Y, %H:%M') if ts else '—' }}
+
+      - type: markdown
+        title: Last fetch
+        content: >-
+          {% set ts = state_attr('sensor.oblenergo_bot_status_message', 'last_fetch_at') %}
+          {{ as_datetime(ts).strftime('%d %b %Y, %H:%M') if ts else '—' }}
+
+      - type: markdown
+        title: Next fetch
+        content: >-
+          {% set ts = state_attr('sensor.oblenergo_bot_status_message', 'next_fetch_at') %}
+          {{ as_datetime(ts).strftime('%d %b %Y, %H:%M') if ts else '—' }}
+
+      - type: markdown
+        title: Recent events
+        content: >-
+          | When | Kind | What |
+          |---|---|---|
+          {% for h in (state_attr('sensor.oblenergo_bot_status_message', 'history') or []) %}
+          | {{ as_datetime(h.at).strftime('%d %b %Y, %H:%M') }} | {{ h.kind }} | {{ h.text }} |
+          {% endfor %}

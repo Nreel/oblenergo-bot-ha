@@ -24,7 +24,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api_mapping import HaMapping, api_url, map_ha_payload
+from .api_mapping import STATUS_TEXT_KEY, HaMapping, api_url, map_ha_payload
 
 DOMAIN: Final = "oblenergo_bot"
 CONF_BASE_URL: Final = "base_url"
@@ -32,7 +32,7 @@ CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_LANG: Final = "lang"
 DEFAULT_SCAN_INTERVAL_S: Final = 60
 #: The language of the bot's localized status word when an entry does not say.
-DEFAULT_LANG: Final = "uk"
+DEFAULT_LANG: Final = "en"
 #: A single `/api/ha` poll must answer within this many seconds.
 REQUEST_TIMEOUT_S: Final = 15
 PLATFORMS: Final[list[Platform]] = [Platform.SENSOR, Platform.BINARY_SENSOR]
@@ -79,6 +79,7 @@ class OblenergoBotCoordinator(DataUpdateCoordinator[HaMapping]):
         self.base_url = base_url
         self.session = session
         self.lang = lang
+        self._warned_missing_text = False
 
     async def _async_update_data(self) -> HaMapping:
         url = api_url(self.base_url, self.lang)
@@ -94,7 +95,19 @@ class OblenergoBotCoordinator(DataUpdateCoordinator[HaMapping]):
             raise UpdateFailed(f"invalid JSON from oblenergo-bot at {url}: {err}") from err
         if not isinstance(payload, dict):
             raise UpdateFailed(f"expected a JSON object from {url}")
-        return map_ha_payload(payload)
+        mapping = map_ha_payload(payload)
+        if (
+            mapping.status_key
+            and not payload.get(STATUS_TEXT_KEY)
+            and not self._warned_missing_text
+        ):
+            self._warned_missing_text = True
+            _LOGGER.warning(
+                "%s answered without status_text — the bot's DISPLAYED FIELDS "
+                "status checkbox is probably off",
+                url,
+            )
+        return mapping
 
 
 def _entry_settings(entry: ConfigEntry) -> tuple[str, int, str]:

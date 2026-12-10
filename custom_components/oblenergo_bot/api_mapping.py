@@ -67,10 +67,15 @@ def outage_status_state(payload: Mapping[str, Any]) -> str:
 
 
 def status_message_state(payload: Mapping[str, Any]) -> str:
-    """The status-message sensor state: `status_text` when it is a string
-    (the bot already collapsed the placeholders), else `""`."""
-    text = payload.get(STATUS_TEXT_KEY)
-    return text if isinstance(text, str) else ""
+    """The status-message sensor state: `status_text` when it is a non-empty
+    string (the bot already collapsed the placeholders), else the localized
+    `status_label`, else `""` — the state must never read Unknown while the
+    bot answers with data."""
+    for key in (STATUS_TEXT_KEY, STATUS_LABEL_KEY):
+        value = payload.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return ""
 
 
 def sensor_attributes(payload: Mapping[str, Any]) -> dict[str, Any]:
