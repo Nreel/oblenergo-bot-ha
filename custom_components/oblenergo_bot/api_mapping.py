@@ -52,6 +52,37 @@ def fit_state(text: str) -> str:
     return text[: MAX_STATE_LENGTH - len(ELLIPSIS)].rstrip() + ELLIPSIS
 
 
+#: The Status message state is a one-line preview: an entities-card row
+#: stays readable at this width, and the full message remains one click
+#: away (the more-info dialog's `text` attribute) or in the markdown card
+#: of `dashboard/oblenergo.yaml`.
+PREVIEW_LIMIT: Final = 90
+
+#: The marker the bot's result text uses to begin a schedule segment; the
+#: address echo in front of it is constant per install, so the preview
+#: starts at the segment instead.
+SEGMENT_MARKER: Final = "триває"
+
+
+def status_preview(payload: Mapping[str, Any]) -> str:
+    """The `Status message` sensor state: a one-line preview of the status
+    text — the constant address echo dropped, cut at a word boundary inside
+    `PREVIEW_LIMIT` with a trailing ellipsis. `""` when the bot has no text;
+    the full message rides along as the `text` attribute."""
+    text = status_message(payload)
+    if not text:
+        return ""
+    start = text.lower().find(SEGMENT_MARKER)
+    if start > 0:
+        text = text[start:]
+    if len(text) <= PREVIEW_LIMIT:
+        return text
+    cut = text[: PREVIEW_LIMIT - 1].rfind(" ")
+    if cut < PREVIEW_LIMIT // 2:
+        cut = PREVIEW_LIMIT - 1
+    return text[:cut].rstrip() + "…"
+
+
 def api_url(base_url: str) -> str:
     """The URL to poll: `{base_url}/api/ha` — the v2 payload carries no
     language option."""

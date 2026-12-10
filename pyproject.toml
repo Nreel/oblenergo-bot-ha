@@ -1,6 +1,6 @@
 [project]
 name = "oblenergo-bot-ha-tests"
-version = "2.0.2"
+version = "2.0.3"
 description = "Shape and mapping tests for the oblenergo-bot Home Assistant custom integration"
 requires-python = ">=3.11"
 

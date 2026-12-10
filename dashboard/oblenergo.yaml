@@ -1,6 +1,7 @@
 # Paste-ready Home Assistant dashboard for the oblenergo-bot integration:
 # one entities card listing the three info sensors (Status message,
-# Outage start, Restore ETA).
+# Outage start, Restore ETA) plus one markdown card rendering the full
+# status message (the `text` attribute) without truncation.
 #
 # How to use:
 #   1. Settings -> Dashboards -> Create dashboard (icon e.g. mdi:transmission-tower-off).
@@ -23,3 +24,8 @@ views:
           - sensor.oblenergo_bot_status_message
           - sensor.oblenergo_bot_outage_start
           - sensor.oblenergo_bot_restore_eta
+
+      - type: markdown
+        title: Status message
+        content: >-
+          {{ state_attr('sensor.oblenergo_bot_status_message', 'text') }}

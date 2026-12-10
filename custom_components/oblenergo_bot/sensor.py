@@ -19,6 +19,7 @@ from .api_mapping import (
     outage_start_display,
     restore_eta_display,
     status_message,
+    status_preview,
 )
 
 
@@ -70,14 +71,13 @@ class OblenergoBotStatusMessageSensor(_OblenergoBotSensorBase):
 
     @property
     def native_value(self) -> str:
-        """The status text bounded to HA's 255-character state limit; the em
-        dash when the bot has no message yet — never the empty string, and
-        never over the limit, which the state machine rejects into a
-        permanent Unknown (home-assistant/core#182927)."""
+        """The one-line preview of the status text — the constant address
+        echo dropped, word-boundary cut; the em dash when the bot has no
+        message yet, bounded to HA's state limit on the way."""
         payload: dict[str, Any] | None = self.coordinator.data
         if payload is None:
             return NO_VALUE_DISPLAY
-        return fit_state(status_message(payload) or NO_VALUE_DISPLAY)
+        return fit_state(status_preview(payload) or NO_VALUE_DISPLAY)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:

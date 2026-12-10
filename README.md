@@ -17,17 +17,19 @@ One device, **Oblenergo bot**, three info sensors:
 
 | Entity | Kind | Meaning |
 |---|---|---|
-| `sensor.*_status_message` | sensor | state = the bot's status message `status_text`, bounded to Home Assistant's 255-character state limit with a trailing `...` (an em dash instead of Unknown when the bot has no text yet); the full untruncated text as the `text` attribute; attributes: `error`, `last_fetch_at`, `text` |
+| `sensor.*_status_message` | sensor | state = a one-line preview of the bot's status message (address echo dropped, word-boundary cut; an em dash when the bot has no text); the full untruncated message as the `text` attribute — click the row (more-info dialog) or use the markdown card of `dashboard/oblenergo.yaml`; attributes: `error`, `last_fetch_at`, `text` |
 | `sensor.*_outage_start` | sensor | state = the outage start as a formatted clock time (10.12.2026 16:41), em dash when none; attributes: `error`, `last_fetch_at` |
 | `sensor.*_restore_eta` | sensor | state = the restore ETA as a formatted clock time (10.12.2026 16:41), em dash when none; attributes: `error`, `last_fetch_at` |
 
 Every entity carries the bot's `error` and `last_fetch_at` as attributes,
-verbatim; the status message also carries the full `text`. The state itself
-is bounded: Home Assistant rejects entity states longer than 255 characters
-and falls back to `unknown` on every update, so a long status message is cut
-with a trailing `...` (the bot's Ukrainian text runs ~400 characters). When
-the bot is unreachable, every entity goes `unavailable` — that is the
-failure signal.
+verbatim; the status message also carries the full `text`. Its state is a
+one-line preview: Home Assistant rejects entity states longer than 255
+characters (falling back to `unknown` on every update), and a wrapped
+255-char row is unreadable — so the preview is cut at a word boundary and
+the full message lives in the `text` attribute: the row's click (the
+more-info dialog) shows it, and `dashboard/oblenergo.yaml` renders it in a
+markdown card. When the bot is unreachable, every entity goes `unavailable`
+— that is the failure signal.
 
 ## Install
 
