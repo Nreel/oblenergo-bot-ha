@@ -1,0 +1,56 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "oblenergo-bot",
+        "description": "Вкажіть, де Home Assistant може досягти вашого екземпляра oblenergo-bot.",
+        "data": {
+          "base_url": "URL-адреса oblenergo-bot",
+          "scan_interval": "Інтервал опитування (секунди)"
+        },
+        "data_description": {
+          "base_url": "Базова URL-адреса екземпляра, напр. http://homeassistant.local:8280",
+          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Не вдалося з'єднатися з oblenergo-bot — перевірте URL-адресу та те, що бот запущено",
+      "not_oblenergo": "Ця URL-адреса не відповіла JSON-поданням /api/ha від oblenergo-bot"
+    },
+    "abort": {
+      "already_configured": "Ця URL-адреса oblenergo-bot уже налаштована"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Параметри oblenergo-bot",
+        "data": {
+          "base_url": "URL-адреса oblenergo-bot",
+          "scan_interval": "Інтервал опитування (секунди)"
+        },
+        "data_description": {
+          "base_url": "Базова URL-адреса екземпляра, напр. http://homeassistant.local:8280",
+          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Не вдалося з'єднатися з oblenergo-bot — перевірте URL-адресу та те, що бот запущено",
+      "not_oblenergo": "Ця URL-адреса не відповіла JSON-поданням /api/ha від oblenergo-bot"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outage_status": {
+        "name": "Статус відключення"
+      }
+    },
+    "binary_sensor": {
+      "outage_active": {
+        "name": "Відключення активне"
+      }
+    }
+  }
+}

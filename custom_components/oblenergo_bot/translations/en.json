@@ -1,0 +1,56 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "oblenergo-bot",
+        "description": "Enter where Home Assistant can reach your oblenergo-bot instance.",
+        "data": {
+          "base_url": "oblenergo-bot URL",
+          "scan_interval": "Poll interval (seconds)"
+        },
+        "data_description": {
+          "base_url": "Base URL of the instance, e.g. http://homeassistant.local:8280",
+          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to oblenergo-bot — check the URL and that the bot is running",
+      "not_oblenergo": "That URL did not answer with an oblenergo-bot /api/ha payload"
+    },
+    "abort": {
+      "already_configured": "This oblenergo-bot URL is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "oblenergo-bot options",
+        "data": {
+          "base_url": "oblenergo-bot URL",
+          "scan_interval": "Poll interval (seconds)"
+        },
+        "data_description": {
+          "base_url": "Base URL of the instance, e.g. http://homeassistant.local:8280",
+          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to oblenergo-bot — check the URL and that the bot is running",
+      "not_oblenergo": "That URL did not answer with an oblenergo-bot /api/ha payload"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outage_status": {
+        "name": "Outage status"
+      }
+    },
+    "binary_sensor": {
+      "outage_active": {
+        "name": "Outage active"
+      }
+    }
+  }
+}

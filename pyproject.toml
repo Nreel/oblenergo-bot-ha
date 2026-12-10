@@ -1,0 +1,8 @@
+[project]
+name = "oblenergo-bot-ha-tests"
+version = "1.0.0"
+description = "Shape and mapping tests for the oblenergo-bot Home Assistant custom integration"
+requires-python = ">=3.11"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]

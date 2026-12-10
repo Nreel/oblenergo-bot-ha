@@ -1,0 +1,11 @@
+{
+  "domain": "oblenergo_bot",
+  "name": "oblenergo-bot",
+  "config_flow": true,
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "documentation": "https://github.com/Nreel/oblenergo-bot",
+  "version": "1.0.0",
+  "requirements": [],
+  "dependencies": []
+}
