@@ -1,6 +1,6 @@
 """Config and options flows for the oblenergo-bot custom integration.
 
-Both flows offer the same two fields — the base URL and the poll interval —
+Both flows offer the same three fields — the base URL, the poll interval, and the refresh token —
 and validate the URL for real: they `GET {base_url}/api/ha` (10 s timeout)
 and accept it only when the answer is a JSON object carrying the bot's
 payload keys — otherwise the form re-shows with `cannot_connect` or
@@ -25,6 +25,7 @@ from homeassistant.helpers import config_validation as cv
 
 from . import (
     CONF_BASE_URL,
+    CONF_REFRESH_TOKEN,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL_S,
     DOMAIN,
@@ -47,6 +48,7 @@ MAX_INTERVAL_S: Final = 86400
 def _fields_schema(
     default_url: str | None = None,
     default_interval: int = DEFAULT_SCAN_INTERVAL_S,
+    default_token: str = "",
 ) -> vol.Schema:
     """The form fields; `default_url=None` leaves the URL empty (user step)."""
     url_field = vol.Required(CONF_BASE_URL) if default_url is None else vol.Required(CONF_BASE_URL, default=default_url)
@@ -56,6 +58,7 @@ def _fields_schema(
             vol.Required(CONF_SCAN_INTERVAL, default=default_interval): vol.All(
                 vol.Coerce(int), vol.Range(min=MIN_INTERVAL_S, max=MAX_INTERVAL_S)
             ),
+            vol.Optional(CONF_REFRESH_TOKEN, default=default_token): cv.string,
         }
     )
 
@@ -109,6 +112,7 @@ class OblenergoBotConfigFlow(ConfigFlow, domain=DOMAIN):
                     data={
                         CONF_BASE_URL: base_url,
                         CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL],
+                        CONF_REFRESH_TOKEN: str(user_input[CONF_REFRESH_TOKEN]).strip(),
                     },
                 )
             errors["base"] = error
@@ -122,7 +126,7 @@ class OblenergoBotConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class OblenergoBotOptionsFlow(OptionsFlow):
-    """Change the bot URL and the poll interval after setup."""
+    """Change the bot URL, the poll interval, and the refresh token after setup."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -134,6 +138,7 @@ class OblenergoBotOptionsFlow(OptionsFlow):
                     data={
                         CONF_BASE_URL: base_url,
                         CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL],
+                        CONF_REFRESH_TOKEN: str(user_input[CONF_REFRESH_TOKEN]).strip(),
                     }
                 )
             errors["base"] = error
@@ -143,6 +148,7 @@ class OblenergoBotOptionsFlow(OptionsFlow):
             data_schema=_fields_schema(
                 default_url=str(current.get(CONF_BASE_URL, "")),
                 default_interval=int(current.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_S)),
+                default_token=str(current.get(CONF_REFRESH_TOKEN, "")).strip(),
             ),
             errors=errors,
         )

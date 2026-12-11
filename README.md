@@ -5,9 +5,10 @@ oblenergo.kharkiv.ua for scheduled power outages and restriction schedules at
 one admin-chosen address (the bot's own repository is private).
 
 This repository is a **thin client**: it never imports the bot, it only polls
-`GET {base_url}/api/ha` on a running oblenergo-bot instance and mirrors the
-JSON payload into Home Assistant entities. The payload carries exactly the
-status message, the outage start, the restore ETA, and the bot's own
+`GET {base_url}/api/ha` on a running oblenergo-bot instance, mirrors the JSON
+payload into Home Assistant entities, and can POST the bot's refresh trigger
+to it via the `oblenergo_bot.refresh` service. The payload carries exactly
+the status message, the outage start, the restore ETA, and the bot's own
 `error` / `last_fetch_at` diagnostics; missing fields degrade gracefully —
 the message and the timestamps to an em dash — never to a crash.
 
@@ -54,11 +55,36 @@ repository's update entity under Settings → **Updates**. Enable a repository's
 terminal), restart Home Assistant, then add the integration as above. Updates
 mean repeating the copy.
 
+## Triggering a refresh
+
+The bot also answers `POST /api/ha/refresh` with one immediate fetch —
+bypassing its manual-refresh cooldown. The integration exposes it as the
+**oblenergo_bot.refresh** service:
+
+1. Settings → Devices & services → oblenergo-bot → **Configure** → set the
+   refresh token to the same value as the bot's `OBL_HA_REFRESH_TOKEN` in
+   its `.env` (the bot answers 404 until that variable is set on its side).
+2. Call the service from an automation (or Developer Tools → Services):
+
+```yaml
+automation:
+  - alias: "Oblenergo: refresh on power change"
+    trigger:
+      - platform: state
+        entity_id: input_boolean.power_outage  # your helper entity
+        to: "off"
+    action:
+      - action: oblenergo_bot.refresh
+```
+
+A 401 (token mismatch) or 404 (no `OBL_HA_REFRESH_TOKEN` on the bot)
+surfaces as a service error.
+
 ## Setup notes
 
 - The config flow validates the URL by actually calling `/api/ha`: a wrong
   endpoint reports `not_oblenergo`, an unreachable host `cannot_connect`.
-- The options flow changes the URL and the poll interval later (entry reload).
+- The options flow changes the URL, the poll interval, and the refresh token later (entry reload).
 - Entity names are translated (English / Ukrainian).
 - Entities left over from v1 (`Outage status`, `Outage active`) are orphans
   after the update — delete them via the entity's detail page menu.

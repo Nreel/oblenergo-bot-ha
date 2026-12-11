@@ -185,6 +185,10 @@ def test_api_url_has_no_lang_option():
     assert api_mapping.api_url("http://h:8280") == "http://h:8280/api/ha"
 
 
+def test_refresh_url_points_at_the_refresh_endpoint():
+    assert api_mapping.refresh_url("http://h:8280") == "http://h:8280/api/ha/refresh"
+
+
 def test_normalize_base_url_strips_pasted_api_path():
     assert api_mapping.normalize_base_url("http://h:8280/api/ha") == "http://h:8280"
     assert api_mapping.normalize_base_url(" http://h:8280/api/ha/ ") == "http://h:8280"
@@ -201,7 +205,7 @@ def test_manifest_matches_folder_and_design():
     assert manifest["integration_type"] == "service"
     assert manifest["iot_class"] == "cloud_polling"
     assert manifest["documentation"] == "https://github.com/Nreel/oblenergo-bot"
-    assert manifest["version"] == "2.0.3"
+    assert manifest["version"] == "2.1.0"
     assert manifest["requirements"] == []
     assert manifest["dependencies"] == []
 
@@ -230,12 +234,12 @@ def test_strings_and_translations_share_one_key_set():
 def test_config_flow_fields_and_errors_are_in_strings():
     strings = _load_json(INTEGRATION_DIR / "strings.json")
     user = strings["config"]["step"]["user"]
-    assert set(user["data"]) == {"base_url", "scan_interval"}
-    assert set(user["data_description"]) == {"base_url", "scan_interval"}
+    assert set(user["data"]) == {"base_url", "scan_interval", "refresh_token"}
+    assert set(user["data_description"]) == {"base_url", "scan_interval", "refresh_token"}
     assert set(strings["config"]["error"]) == {"cannot_connect", "not_oblenergo"}
     assert set(strings["config"]["abort"]) == {"already_configured"}
     init = strings["options"]["step"]["init"]
-    assert set(init["data"]) == {"base_url", "scan_interval"}
+    assert set(init["data"]) == {"base_url", "scan_interval", "refresh_token"}
     assert set(strings["options"]["error"]) == {"cannot_connect", "not_oblenergo"}
     # The three info sensors, under their translation keys; no binary sensor.
     assert set(strings["entity"]["sensor"]) == {"status_message", "outage_start", "restore_eta"}

@@ -6,11 +6,13 @@
         "description": "Вкажіть, де Home Assistant може досягти вашого екземпляра oblenergo-bot.",
         "data": {
           "base_url": "Базова URL-адреса",
-          "scan_interval": "Інтервал опитування (секунди)"
+          "scan_interval": "Інтервал опитування (секунди)",
+          "refresh_token": "Токен оновлення (необов'язково)"
         },
         "data_description": {
           "base_url": "Базова URL-адреса екземпляра, напр. http://homeassistant.local:8280",
-          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах"
+          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах",
+          "refresh_token": "Значення OBL_HA_REFRESH_TOKEN бота — увімкнює сервіс oblenergo_bot.refresh; залиште порожнім, щоб не використовувати"
         }
       }
     },
@@ -28,11 +30,13 @@
         "title": "Параметри oblenergo-bot",
         "data": {
           "base_url": "Базова URL-адреса",
-          "scan_interval": "Інтервал опитування (секунди)"
+          "scan_interval": "Інтервал опитування (секунди)",
+          "refresh_token": "Токен оновлення (необов'язково)"
         },
         "data_description": {
           "base_url": "Базова URL-адреса екземпляра, напр. http://homeassistant.local:8280",
-          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах"
+          "scan_interval": "Як часто Home Assistant опитує GET /api/ha, в секундах",
+          "refresh_token": "Значення OBL_HA_REFRESH_TOKEN бота — увімкнює сервіс oblenergo_bot.refresh; залиште порожнім, щоб не використовувати"
         }
       }
     },
@@ -51,6 +55,14 @@
       },
       "restore_eta": {
         "name": "Орієнтовний час увімкнення"
+      }
+    }
+  },
+  "services": {
+    "oblenergo_bot": {
+      "refresh": {
+        "name": "Оновити",
+        "description": "Попросіть oblenergo-bot одразу отримати свіжі дані про відключення"
       }
     }
   }

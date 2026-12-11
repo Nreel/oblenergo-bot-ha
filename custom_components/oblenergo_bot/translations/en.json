@@ -6,11 +6,13 @@
         "description": "Enter where Home Assistant can reach your oblenergo-bot instance.",
         "data": {
           "base_url": "Base URL",
-          "scan_interval": "Poll interval (seconds)"
+          "scan_interval": "Poll interval (seconds)",
+          "refresh_token": "Refresh token (optional)"
         },
         "data_description": {
           "base_url": "Base URL of the instance, e.g. http://homeassistant.local:8280",
-          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds"
+          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds",
+          "refresh_token": "Value of the bot's OBL_HA_REFRESH_TOKEN — enables the oblenergo_bot.refresh service; leave empty to keep it off"
         }
       }
     },
@@ -28,11 +30,13 @@
         "title": "oblenergo-bot options",
         "data": {
           "base_url": "Base URL",
-          "scan_interval": "Poll interval (seconds)"
+          "scan_interval": "Poll interval (seconds)",
+          "refresh_token": "Refresh token (optional)"
         },
         "data_description": {
           "base_url": "Base URL of the instance, e.g. http://homeassistant.local:8280",
-          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds"
+          "scan_interval": "How often Home Assistant polls GET /api/ha, in seconds",
+          "refresh_token": "Value of the bot's OBL_HA_REFRESH_TOKEN — enables the oblenergo_bot.refresh service; leave empty to keep it off"
         }
       }
     },
@@ -51,6 +55,14 @@
       },
       "restore_eta": {
         "name": "Restore ETA"
+      }
+    }
+  },
+  "services": {
+    "oblenergo_bot": {
+      "refresh": {
+        "name": "Refresh",
+        "description": "Ask oblenergo-bot to fetch fresh outage data immediately"
       }
     }
   }

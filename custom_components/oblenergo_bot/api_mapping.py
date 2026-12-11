@@ -29,6 +29,11 @@ from typing import Any, Final
 #: endpoint into the setup form; `normalize_base_url` strips it back off.
 API_PATH: Final = "/api/ha"
 
+#: The endpoint path the bot answers the refresh trigger on: `POST` with
+#: the `X-Obl-Refresh-Token` header makes it fetch fresh outage data
+#: immediately, bypassing the manual-refresh cooldown.
+REFRESH_API_PATH: Final = "/api/ha/refresh"
+
 #: The state for a timestamp the bot has not (yet) reported: an em dash —
 #: a plain-text state, never empty, because HA renders `""` as Unknown.
 NO_VALUE_DISPLAY: Final = "—"
@@ -87,6 +92,12 @@ def api_url(base_url: str) -> str:
     """The URL to poll: `{base_url}/api/ha` — the v2 payload carries no
     language option."""
     return f"{base_url}{API_PATH}"
+
+
+def refresh_url(base_url: str) -> str:
+    """The URL to POST the refresh trigger to: `{base_url}/api/ha/refresh`
+    — `base_url` is already normalized (see `normalize_base_url`)."""
+    return f"{base_url}{REFRESH_API_PATH}"
 
 
 def normalize_base_url(url: str) -> str:
