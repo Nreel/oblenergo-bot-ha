@@ -42,8 +42,8 @@ warning once, then **Add from link** →
 connect GitHub via device sign-in — public information only, no token).
 Install the **oblenergo-bot** repository, restart if asked, then Settings →
 Devices & services → **Add integration → "oblenergo-bot"** → enter the bot's
-base URL (e.g. `http://homeassistant.local:8280`) and the poll interval in
-seconds.
+base URL (e.g. `http://homeassistant.local:8280`), the poll interval in
+seconds, and — optionally — the refresh token (see below).
 
 Updates arrive as GitHub releases: the Marketplace checks every 6 hours
 (custom repositories with a GitHub connection: every 48) and shows each
@@ -91,10 +91,11 @@ surfaces as a service error.
 
 ## Dashboard
 
-`dashboard/oblenergo.yaml` is a paste-ready view with a single entities card
-listing the three sensors. Create a dashboard, open its Raw configuration
-editor, paste the file, and adjust the entity-id prefix to your device slug
-(Developer Tools → States shows the exact ids).
+`dashboard/oblenergo.yaml` is a paste-ready view with an entities card listing
+the three sensors plus a **Refresh** button that calls `oblenergo_bot.refresh`.
+Create a dashboard, open its Raw configuration editor, paste the file, and
+adjust the entity-id prefix to your device slug (Developer Tools → States
+shows the exact ids).
 
 ## Tests
 
